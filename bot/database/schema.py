@@ -26,9 +26,21 @@ async def create_tables():
             id          INTEGER PRIMARY KEY,
             name        TEXT,
             url         TEXT NOT NULL UNIQUE,
-            watching    BOOLEAN NOT NULL DEFAULT TRUE
         )
         """)
+
+    await cursor.execute("""
+        CREATE TABLE IF NOT EXISTS poll_schedule (
+        product_id   INTEGER PRIMARY KEY,
+        next_poll_at TIMESTAMP,
+        strikes      INTEGER NOT NULL DEFAULT 0,
+        stop_reason  TEXT
+
+        FOREIGN KEY(product_id)
+            REFERENCES products(id)
+            ON DELETE CASCADE
+    )
+    """)
 
     await cursor.execute(
         """
