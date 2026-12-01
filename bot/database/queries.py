@@ -33,11 +33,23 @@ async def get_products_user_is_watching(user_id):
     try:
         return await db.execute_fetchall(
             """
-            SELECT products.*
-            FROM products
-            JOIN users_watching
-            ON products.id = users_watching.product_id
-            WHERE users_watching.user_id = ?
+            SELECT p.id,
+                   p.url,
+                   c.name,
+                   c.current_price,
+                   c.available
+            FROM   users_watching uw
+            JOIN   products p
+                   ON p.id = uw.product_id
+            LEFT JOIN product_changes c
+                   ON c.id = (
+                       SELECT id
+                       FROM   product_changes
+                       WHERE  product_id = p.id
+                       ORDER  BY captured_at DESC, id DESC
+                       LIMIT  1
+                   )
+            WHERE  uw.user_id = ?
             """,
             (user_id,)
         )
