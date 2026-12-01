@@ -10,6 +10,7 @@ from bot.database.connection import Database
 
 logger = logging.getLogger(__name__)
 
+#Get all snapshots of a product. Newest snapshot is the first in the list.
 async def get_snapshots(product_id):
     db = await Database().get_connection()
 
@@ -26,7 +27,7 @@ async def get_snapshots(product_id):
         return []
     
 
-async def get_products(user_id):
+async def get_products_user_is_watching(user_id):
     db = await Database().get_connection()
     
     try:
@@ -34,9 +35,9 @@ async def get_products(user_id):
             """
             SELECT products.*
             FROM products
-            JOIN watches
-            ON products.id = watches.product_id
-            WHERE watches.user_id = ?
+            JOIN users_watching
+            ON products.id = users_watching.product_id
+            WHERE users_watching.user_id = ?
             """,
             (user_id,)
         )
@@ -72,13 +73,3 @@ async def create_user_if_dont_exist(user_id):
     )
 
     await db.commit()
-
-async def get_init_price(product_id):
-    db = await Database().get_connection()
-
-    try:
-        async with db.execute("SELECT init_price FROM products WHERE id = ?",(product_id,)) as cursor:
-            return await cursor.fetchone()
-    except aiosqlite.Error as e:
-        logger.exception(f"Database Error: {e}")
-        return None
