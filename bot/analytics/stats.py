@@ -1,11 +1,23 @@
 import pandas as pd
 
 def create_dataframe(snapshots):
-    df = pd.DataFrame(snapshots,columns=['id','product_id','price','captured_at'])
-    df = df.drop(columns=['id','product_id'])
+    df = pd.DataFrame(
+        [tuple(row) for row in snapshots],
+        columns=[
+            "id", "product_id", "name", "regular_price", "price", "available", "captured_at",
+        ],
+    )
+
     df["captured_at"] = pd.to_datetime(df["captured_at"])
-    df = df.sort_values("captured_at")
-    df = df.set_index("captured_at")
+    df = (
+        df[["captured_at", "price"]]
+        .dropna(subset=["price"])
+        .sort_values("captured_at")
+        .set_index("captured_at")
+    )
+
+    # keep a row only if its price differs from the previous row's
+    df = df[df["price"] != df["price"].shift()]
     return df
 
 def get_alltime(df):
