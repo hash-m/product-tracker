@@ -128,28 +128,28 @@ async def test_format_leaves_final_price_absent_if_not_provided():
 @pytest.mark.asyncio
 async def test_format_formats_initial_price_when_provided():
     raw = {"URL": "https://diy.com/1", "InitialPrice": "£100", "FinalPrice": "£50"}
-    with patch("bot.scraper.parser.get_init", new=AsyncMock()) as mock_get_init:
+    with patch("bot.scraper.parser.get_last_initial_price", new=AsyncMock()) as mock_get_last_initial_price:
         result = await parser.format(raw)
  
-    mock_get_init.assert_not_called()
+    mock_get_last_initial_price.assert_not_called()
     assert result["InitialPrice"] == 100.0
  
  
 @pytest.mark.asyncio
 async def test_format_looks_up_initial_price_when_missing():
     raw = {"URL": "https://diy.com/1", "FinalPrice": "£50"}
-    with patch("bot.scraper.parser.get_init", new=AsyncMock(return_value=100)) as mock_get_init:
+    with patch("bot.scraper.parser.get_last_initial_price", new=AsyncMock(return_value=100)) as mock_get_last_initial_price:
         result = await parser.format(raw)
  
-    mock_get_init.assert_awaited_once_with("https://diy.com/1")
+    mock_get_last_initial_price.assert_awaited_once_with("https://diy.com/1")
     assert result["InitialPrice"] == 100.0
  
  
 @pytest.mark.asyncio
-async def test_format_handles_get_init_returning_none():
-    # product not in DB yet - get_init returns None
+async def test_format_handles_get_last_initial_price_returning_none():
+    # product not in DB yet - get_last_initial_price returns None
     raw = {"URL": "https://diy.com/1", "FinalPrice": "£50"}
-    with patch("bot.scraper.parser.get_init", new=AsyncMock(return_value=None)):
+    with patch("bot.scraper.parser.get_last_initial_price", new=AsyncMock(return_value=None)):
         result = await parser.format(raw)
  
     assert result["InitialPrice"] is None
@@ -175,7 +175,7 @@ async def test_format_calculates_percentage_when_both_prices_present():
 async def test_format_defaults_percentage_to_zero_when_final_price_missing():
     # no FinalPrice key at all, no Percentage key so it hits the else branch
     raw = {"URL": "https://diy.com/1"}
-    with patch("bot.scraper.parser.get_init", new=AsyncMock(return_value=None)):
+    with patch("bot.scraper.parser.get_last_initial_price", new=AsyncMock(return_value=None)):
         result = await parser.format(raw)
     assert result["Percentage"] == 0
  
