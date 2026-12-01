@@ -19,15 +19,15 @@ class GetCog(commands.Cog):
             await send_error_msg(interaction,"Product isn't being watched.","Fail")
             return
 
-        snapshots = await get_snapshots(product[0])
+        snapshots = await get_snapshots(product["id"])
         newest_snapshot = snapshots[0] if snapshots else None
 
         if newest_snapshot:
             embed = discord.Embed(color=discord.Colour.green())
             embed.set_author(name=interaction.user.display_name,icon_url=interaction.user.display_avatar.url)
-            embed.title = f"{product[1] if product[1] else "Price"}"
-            embed.url   = product[2]
-            embed.description = f"Current Price: £{newest_snapshot[2]:.2f}"
+            embed.title = f"{newest_snapshot['name'] if newest_snapshot['name'] else "Price"}"
+            embed.url   = product['url']
+            embed.description = f"{newest_snapshot['current_price'] != -1 and f'Current Price: £{newest_snapshot["current_price"]:.2f}' or 'Price not available'}"
 
             await interaction.response.send_message(embed=embed)
         else:
@@ -41,14 +41,21 @@ class GetCog(commands.Cog):
             await send_error_msg(interaction,"Product isn't being watched.","Fail")
             return
 
-        availability = product[3]
+        snapshots = await get_snapshots(product["id"])
+        newest_snapshot = snapshots[0] if snapshots else None
 
-        if availability is not None:
-            embed = discord.Embed(color=discord.Colour.green() if availability else discord.Colour.red())
+        if newest_snapshot:
+            embed = discord.Embed(color=discord.Colour.green() if newest_snapshot["available"] else discord.Colour.red())
             embed.set_author(name=interaction.user.display_name,icon_url=interaction.user.display_avatar.url)
-            embed.title = f"{product[1] if product[1] else "Availability"}"
-            embed.url   = product[2]
-            embed.description = f"Status: {"Available" if availability else "Unavailable"}"
+            embed.title = f"{newest_snapshot['name'] if newest_snapshot['name'] else "Availability"}"
+            embed.url   = product['url']
+            if newest_snapshot["available"]:
+                embed.description = f"Status: Available"
+            elif not newest_snapshot["available"]:
+                embed.description = f"Status: Unavailable"
+            else:
+                embed.description = f"Status: Unknown"
+            
 
             await interaction.response.send_message(embed=embed)
         else:

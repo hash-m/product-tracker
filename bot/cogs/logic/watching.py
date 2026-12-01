@@ -46,7 +46,7 @@ async def add_to_poll_schedule(product_id):
                     strikes      = 0,
                     stop_reason  = NULL
             """, 
-            {product_id, poll_time}
+            (product_id, poll_time)
         )
         await db.commit()  
     except aiosqlite.Error as e:
