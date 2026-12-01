@@ -27,7 +27,7 @@ async def create_tables():
         )
         """)
 
-    await cursor.execute("""
+    await cursor.execute(f"""
         CREATE TABLE IF NOT EXISTS poll_schedule (
         product_id   INTEGER PRIMARY KEY,
         next_poll_at TIMESTAMP,

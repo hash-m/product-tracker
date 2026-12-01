@@ -18,7 +18,7 @@ async def get_products_to_poll():
             SELECT * 
             FROM   poll_schedule 
             WHERE  stop_reason IS NULL
-            AND    next_poll <= datetime('now')
+            AND    next_poll_at <= datetime('now')
             """
         )
     except aiosqlite.OperationalError as e:
