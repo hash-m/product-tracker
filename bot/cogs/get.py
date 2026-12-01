@@ -1,8 +1,7 @@
 import discord
 
-from discord.ext import commands
-from discord     import app_commands
-
+from discord.ext                import commands
+from discord                    import app_commands
 from bot.utils.helper_functions import send_error_msg
 from bot.database.queries       import get_snapshots,get_product
 
