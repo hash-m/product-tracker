@@ -23,7 +23,7 @@ async def update_poll(product_tuple,poll_interval=POLL_INTERVAL):
 
     for attempt in range(5):
         try:
-            await db.execute("UPDATE poll_schedule SET next_poll_at = ? WHERE id = ?", (poll_time, product_id))
+            await db.execute("UPDATE poll_schedule SET next_poll_at = ? WHERE product_id = ?", (poll_time, product_id))
             await db.commit()
             return
         except aiosqlite.OperationalError as e:
@@ -47,14 +47,13 @@ def is_different_snapshot(last_snapshot,new_snapshot):
 
 async def save_snapshot(product_id,product_data):
     snapshots = await get_snapshots(product_id)
-
+    
     last_snapshot = snapshots[0] if snapshots else None
 
     if not is_different_snapshot(last_snapshot,product_data):
         return
     
     db = await Database().get_connection()
-
     try:
         await db.execute("INSERT INTO product_changes(product_id,name,regular_price,current_price,available) VALUES (?,?,?,?,?)",
                         (product_id, product_data["Name"], product_data["InitialPrice"], product_data["FinalPrice"], product_data["Available"])

@@ -29,14 +29,36 @@ async def get_products_to_poll():
         return []
 
 
+async def get_url(product_id):
+    db = await Database().get_connection()
+    
+    try:
+        result = await db.execute_fetchall(
+            """
+            SELECT url 
+            FROM   products 
+            WHERE  id = ?
+            """,
+            (product_id,)
+        )
+        return result[0]["url"] if result else None
+    except aiosqlite.OperationalError as e:
+        logger.exception(f"Failed to fetch URL for product {product_id}: {e}")
+        raise
+    except aiosqlite.Error as e:
+        logger.exception(f"Database error: {e}")
+        raise
+
+
 async def start_polling(stop_event):
     while not stop_event.is_set():
         products = await get_products_to_poll()
         for product in products:
-            url = product[2]
             try:
+                product_id = product["product_id"]
+                url = await get_url(product_id)
                 data = await scrape(url)
-                await save_snapshot(product["product_id"],data)
+                await save_snapshot(product_id,data)
                 await update_poll(product)
                 await notify_eligible_users(product,data)
             except Exception as e:
