@@ -12,6 +12,7 @@ def create_dataframe(snapshots):
     df = (
         df[["captured_at", "price"]]
         .dropna(subset=["price"])
+        .query("price != -1")
         .sort_values("captured_at")
         .set_index("captured_at")
     )
@@ -35,6 +36,9 @@ def get_diff_from_init(df):
 
 def get_stats(snapshots):
     df = create_dataframe(snapshots)
+
+    if df.empty:
+        return (None, None, None, None)
 
     high, low, mean              = get_alltime(df)
     percentage                   = get_diff_from_init(df)
