@@ -4,7 +4,7 @@ import logging
 
 from bot.scraper             import scrape
 from bot.database.connection import Database
-from .update_db              import update_product,upload_price
+from .update_db              import save_snapshot,update_poll
 from .alerts_evaluator       import notify_eligible_users
 
 logger = logging.getLogger(__name__)
@@ -16,9 +16,9 @@ async def get_products_to_poll():
         return await db.execute_fetchall(
             """
             SELECT * 
-            FROM   products 
-            WHERE  next_poll IS NULL 
-            OR     next_poll <= datetime('now')
+            FROM   poll_schedule 
+            WHERE  stop_reason IS NULL
+            AND    next_poll <= datetime('now')
             """
         )
     except aiosqlite.OperationalError as e:
@@ -36,8 +36,8 @@ async def start_polling(stop_event):
             url = product[2]
             try:
                 data = await scrape(url)
-                await upload_price(product[0],data)
-                await update_product(product,data)
+                await save_snapshot(product["product_id"],data)
+                await update_poll(product)
                 await notify_eligible_users(product,data)
             except Exception as e:
                 logger.exception(e)

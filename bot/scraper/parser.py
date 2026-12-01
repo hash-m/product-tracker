@@ -1,9 +1,9 @@
 import aiosqlite
 
-from bot.database.queries    import get_init_price
+from bot.database.queries    import get_snapshots
 from bot.database.connection import Database
 
-async def get_init(url):
+async def get_last_initial_price(url):
     db = await Database().get_connection()
     try:
         async with db.execute("SELECT id FROM products WHERE url = ?", (url,)) as cursor:
@@ -13,9 +13,9 @@ async def get_init(url):
             else:
                 return None
             
-            result = await get_init_price(product_id)
+            result = await get_snapshots(product_id)
             if result:
-                return result[0]
+                return result[0]['regular_price']
     except aiosqlite.Error:
         return None
     
@@ -61,7 +61,7 @@ async def format(raw_info):
     if "InitialPrice" in info:
         info["InitialPrice"] = format_price(info["InitialPrice"])
     else:
-        info["InitialPrice"] = await get_init(info["URL"])
+        info["InitialPrice"] = await get_last_initial_price(info["URL"])
         info["InitialPrice"] = format_price(info["InitialPrice"])
 
 
