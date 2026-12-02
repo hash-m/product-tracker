@@ -119,7 +119,7 @@ async def slowdown_product_poll(product_id):
         await db.execute(
             """
             UPDATE poll_schedule
-            SET poll_interval = 86400 -- 24 hours
+            SET interval = 86400 -- 24 hours
             WHERE product_id = ?            """, 
             (product_id,)
         )
