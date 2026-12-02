@@ -2,24 +2,21 @@ import logging
 import aiosqlite
 import time
 
-from bot.database.queries    import get_product,create_user_if_dont_exist, get_products
+from bot.database.queries    import get_product,create_user_if_dont_exist, get_products_user_is_watching
 from bot.database.connection import Database
 
 logger = logging.getLogger(__name__)
 
 async def create_product(url):
     db        = await Database().get_connection()
-    poll_time = time.time() + 90
-    poll_time = time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(poll_time))
-
 
     try:
         cursor = await db.execute(
             """
-            INSERT INTO products (url,next_poll)
-            VALUES (?, ?)
+            INSERT INTO products (url)
+            VALUES (?)
             """, 
-            (url, poll_time)
+            (url,)
         )
         await db.commit()  
 
@@ -32,13 +29,38 @@ async def create_product(url):
         logger.exception(f"Database error: {e}\nProduct entry not added")
         raise
 
+async def add_to_poll_schedule(product_id):
+    db        = await Database().get_connection()
+    poll_time = time.time() + 90
+    poll_time = time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(poll_time))
+
+    try:
+        await db.execute(
+            """
+            INSERT INTO poll_schedule (product_id,next_poll_at)
+            VALUES (?,?) 
+
+            ON CONFLICT(product_id) DO 
+                UPDATE SET 
+                    next_poll_at = MIN(next_poll_at,excluded.next_poll_at),
+                    strikes      = 0,
+                    stop_reason  = NULL
+            """, 
+            (product_id, poll_time)
+        )
+        await db.commit()  
+    except aiosqlite.Error as e:
+        await db.rollback()
+        logger.exception("Could not add product %s to poll schedule", product_id)
+        raise
+
 async def create_watch(user_id,product_id,channel_id):
     db = await Database().get_connection()
 
     try:
         await db.execute(
             """
-            INSERT INTO watches (user_id,product_id,channel_id)
+            INSERT INTO users_watching (user_id,product_id,channel_id)
             VALUES (?, ?, ?)
             """,
             (user_id,product_id,channel_id)
@@ -57,7 +79,7 @@ async def delete_watch(user_id,product_id):
     try:
         cursor = await db.execute(
             """
-            DELETE FROM watches
+            DELETE FROM users_watching
             WHERE user_id = ? AND product_id = ?
             """, 
             (user_id,product_id)
@@ -80,7 +102,7 @@ async def get_product_watches(product_id):
         return await db.execute_fetchall(
             """
             SELECT *
-            FROM watches
+            FROM users_watching
             WHERE product_id = ?
             """, 
             (product_id,)
@@ -90,16 +112,16 @@ async def get_product_watches(product_id):
         logger.exception(f"Database Error: {e}")
         raise
 
-async def delete_product(url):
+async def slowdown_product_poll(product_id):
     db = await Database().get_connection()
 
     try:
         await db.execute(
             """
-            DELETE FROM products
-            WHERE url = ?
-            """, 
-            (url,)
+            UPDATE poll_schedule
+            SET interval = 86400 -- 24 hours
+            WHERE product_id = ?            """, 
+            (product_id,)
         )
         await db.commit()
     except aiosqlite.Error as e:
@@ -136,6 +158,7 @@ async def watch_product(url,channel_id,user_id):
         
         await create_user_if_dont_exist(user_id)    
         await create_watch(user_id,product_id,channel_id)
+        await add_to_poll_schedule(product_id)
         return "Success"
     except aiosqlite.IntegrityError:
         return "Already Watching"
@@ -160,9 +183,9 @@ async def unwatch_product(url,user_id):
         watches = await get_product_watches(product_id)
 
         if not watches:
-            await delete_product(url)
+            await slowdown_product_poll(product_id)
 
-        if not await get_products(user_id):
+        if not await get_products_user_is_watching(user_id):
             await delete_user(user_id)
         
         return result

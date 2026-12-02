@@ -74,7 +74,7 @@ class TestExtract:
         assert result["FinalPrice"] == 0
         assert result["Percentage"] == 0
 
-    def test_no_price_overview_and_not_free_omits_price_fields(self):
+    def test_no_price_overview_and_not_free_means_i_dont_know(self):
         payload = {
             "440": {
                 "success": True,
@@ -82,8 +82,9 @@ class TestExtract:
             }
         }
         result = steam.extract(payload)
-        assert "InitialPrice" not in result
-        assert "FinalPrice" not in result
+        assert result["InitialPrice"] == -1
+        assert result["FinalPrice"] == -1
+        assert result["Percentage"] == -1
 
     def test_raises_extraction_error_when_success_false(self):
         payload = {"440": {"success": False}}

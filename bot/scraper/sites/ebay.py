@@ -1,6 +1,5 @@
 from bot.scraper.fetcher          import fetch_json
 from bot.exceptions               import ExtractionError,FetchingError
-from bot.database.queries         import get_init_price
 from urllib.parse                 import urlparse
 from bot.access_tokens.ebay_token import EbayTokenManager
 

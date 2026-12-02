@@ -27,19 +27,26 @@ def extract(json):
     release_date   = data.get("release_date")
 
     info["Name"]   = data.get("name")
-
-    if release_date:
-        info["Available"] = not release_date.get("coming_soon")
     
     if price_overview:
-        info["InitialPrice"] = price_overview.get("initial_formatted")
-        info["FinalPrice"]   = price_overview.get("final_formatted")
+        info["InitialPrice"] = price_overview.get("initial_formatted") or price_overview.get("final_formatted") #initial is empty
+        info["FinalPrice"]   = price_overview.get("final_formatted") 
         info["Percentage"]   = price_overview.get("discount_percent")
+    else:
+        info["InitialPrice"] = -1
+        info["FinalPrice"]   = -1
+        info["Percentage"]   = -1
     
     if data.get("is_free"):
         info["InitialPrice"] = 0
         info["FinalPrice"]   = 0
         info["Percentage"]   = 0
+
+    if release_date:
+        info["Available"] = not release_date.get("coming_soon")
+
+    if not price_overview and not data.get("is_free"):
+        info["Available"] = False
     
     return info
 

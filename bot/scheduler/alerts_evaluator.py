@@ -16,7 +16,7 @@ async def get_watch_from_alert(alert):
         cursor = await db.execute(
             """
             SELECT * 
-            FROM   watches
+            FROM   users_watching
             WHERE  product_id = ? AND user_id = ?
             """,
             (product_id,user_id)
@@ -65,9 +65,9 @@ async def should_notify_user(alert,product):
     percentage   = product["Percentage"]
     availability = product["Available"]
     
-    target       = alert[3]
-    trigger      = alert[4]
-    triggered    = alert[5]
+    target       = alert["target"]
+    trigger      = alert["trigger"]
+    triggered    = alert["triggered"]
 
     match target:
         case "price":
@@ -136,7 +136,7 @@ async def set_alerts_triggered_field(alert,truefalse):
     
 
 async def notify_eligible_users(product,scraped_data):
-    alerts = await get_alerts(product[0])
+    alerts = await get_alerts(product["product_id"])
 
     for alert in alerts:
         should_notify = await should_notify_user(alert,scraped_data)

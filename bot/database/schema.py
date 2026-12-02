@@ -1,6 +1,5 @@
-from bot.config              import DB_PATH
+from bot.config              import DB_PATH, POLL_INTERVAL
 from bot.database.connection import Database
-
 
 async def init():
     db = Database()
@@ -20,24 +19,38 @@ async def create_tables():
         )
         """)
 
+    #product table exists to store non changeable (excluding name) product information
     await cursor.execute("""
         CREATE TABLE IF NOT EXISTS products (
             id          INTEGER PRIMARY KEY,
-            name        TEXT,
-            url         TEXT NOT NULL UNIQUE,
-            available   BOOLEAN,
-            init_price  FLOAT,
-            next_poll   TIMESTAMP
+            url         TEXT NOT NULL UNIQUE
         )
         """)
+
+    await cursor.execute(f"""
+        CREATE TABLE IF NOT EXISTS poll_schedule (
+        product_id   INTEGER PRIMARY KEY,
+        next_poll_at TIMESTAMP,
+        interval     INTEGER NOT NULL DEFAULT {int(POLL_INTERVAL)},
+        strikes      INTEGER NOT NULL DEFAULT 0,
+        stop_reason  TEXT,
+
+        FOREIGN KEY(product_id)
+            REFERENCES products(id)
+            ON DELETE CASCADE
+    )
+    """)
 
     await cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS product_changes (
-            id          INTEGER PRIMARY KEY,
-            product_id  INTEGER NOT NULL,
-            price       REAL NOT NULL,
-            captured_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            id            INTEGER PRIMARY KEY,
+            product_id    INTEGER NOT NULL,
+            name          TEXT NOT NULL,
+            regular_price REAL NOT NULL,
+            current_price REAL NOT NULL,
+            available     BOOLEAN,
+            captured_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
             FOREIGN KEY(product_id)
                 REFERENCES products(id)
@@ -68,7 +81,7 @@ async def create_tables():
         """)
 
     await cursor.execute("""
-        CREATE TABLE IF NOT EXISTS watches (
+        CREATE TABLE IF NOT EXISTS users_watching (
             user_id     INTEGER NOT NULL,
             product_id  INTEGER NOT NULL,
             channel_id  TEXT NOT NULL,

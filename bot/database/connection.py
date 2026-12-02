@@ -11,6 +11,8 @@ class Database:
 
     async def connect(self, path):
         self.connection = await aiosqlite.connect(path)
+        self.connection.row_factory = aiosqlite.Row
+
 
     async def get_connection(self):
         if self.connection is None:

@@ -8,7 +8,7 @@ from bot.scheduler.alerts_evaluator import should_notify_user
 !!! vvvvvvvvvvvvv
 """
 def make_alert(target, trigger, triggered):
-    return (None, None, None, target, trigger, triggered)
+    return {"id": None, "product_id" : None, "user_id": None, "target": target, "trigger": trigger, "triggered": triggered}
 
 
 def make_product(price=None, percentage=0, available=True):

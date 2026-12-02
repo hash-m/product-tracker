@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import patch, AsyncMock
-from bot.logic import alerts as a
+from bot.cogs.logic import alerts as a
  
  
 class TestAddAlertValidation:

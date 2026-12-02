@@ -1,11 +1,11 @@
 import discord
 
-from bot.utils.helper_functions            import send_error_msg
-from bot.logic            import watch_product,unwatch_product
-from bot.scraper.core     import get_functions 
-from bot.database.queries import get_products
-from discord.ext          import commands
-from discord              import app_commands
+from bot.utils.helper_functions import send_error_msg
+from .logic                     import watch_product,unwatch_product
+from bot.scraper.core           import get_functions 
+from bot.database.queries       import get_products_user_is_watching
+from discord.ext                import commands
+from discord                    import app_commands
     
 
 class WatchingCog(commands.Cog):
@@ -53,12 +53,12 @@ class WatchingCog(commands.Cog):
             name=interaction.user.display_name,
             icon_url=interaction.user.display_avatar.url
         )
-        products = await get_products(interaction.user.id)
+        products = await get_products_user_is_watching(interaction.user.id)
         description = ""
 
         for product in products:
-            product_name = product[1] or "Waiting For Name.." #product name will be there right after /watch once I add something to make the polls faster
-            product_link = product[2]
+            product_name = product["name"] or "Waiting For Name.." #product name will be there right after /watch once I add something to make the polls faster
+            product_link = product["url"]
             description += f"[**{product_name}**]({product_link})\n"
 
         embed.description = description
